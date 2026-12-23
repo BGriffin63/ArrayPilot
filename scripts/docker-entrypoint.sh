@@ -12,4 +12,4 @@ for name in servers.enc server.enc encryption.key audit.log; do
   fi
 done
 
-exec su-exec node:node "$@"
+exec node --import /app/drop-privileges.mjs "$@"

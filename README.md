@@ -109,7 +109,7 @@ Back up the `backend/data` folder.
 
 ## Configuration
 
-`.env` is optional. Defaults work out of the box.
+For local development, `.env` is optional. Packaged deployments require `ARRAYPILOT_ADMIN_PASSWORD`.
 
 Available variables (see `.env.example`):
 
