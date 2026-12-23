@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>ArrayPilot</Name>
+  <Repository>ghcr.io/bgriffin63/arraypilot:edge</Repository>
+  <Registry>https://ghcr.io</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/BGriffin63/ArrayPilot/issues</Support>
+  <Project>https://github.com/BGriffin63/ArrayPilot</Project>
+  <Overview>Development preview of a self-hosted mobile-first Unraid management interface. Monitor storage, shares, Docker, virtual machines and notifications; manage resources through Unraid's GraphQL API and review recent actions. Based on Unraid-PWA. Requires an Unraid API key and a unique administrator password. Use on a trusted network and prefer HTTPS through a reverse proxy.</Overview>
+  <Category>Tools:System Network:Management</Category>
+  <Icon>https://raw.githubusercontent.com/BGriffin63/ArrayPilot/main/frontend/public/icon.svg</Icon>
+  <WebUI>http://[IP]:[PORT:3001]/</WebUI>
+  <DefaultTagDescription>Development preview, automatically built from validated main commits.</DefaultTagDescription>
+  <Config Name="WebUI Port" Target="3001" Default="2442" Mode="tcp" Description="Host port for ArrayPilot." Type="Port" Display="always" Required="true" Mask="false"/>
+  <Config Name="Administrator password" Target="ARRAYPILOT_ADMIN_PASSWORD" Default="" Mode="" Description="Choose a unique password of at least 16 characters. Required for startup." Type="Variable" Display="always" Required="true" Mask="true"/>
+  <Config Name="App Data" Target="/app/data" Default="/mnt/user/appdata/arraypilot" Mode="rw" Description="Persistent encrypted credentials, application settings and activity history." Type="Path" Display="always" Required="true" Mask="false"/>
+  <Config Name="Allow self-signed certificates" Target="UNRAID_BFF_ALLOW_SELF_SIGNED" Default="false" Mode="" Description="Global TLS fallback. Prefer verified HTTPS; exceptions can be set per server." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Trust reverse proxy" Target="UNRAID_BFF_TRUST_PROXY" Default="false" Mode="" Description="Enable only behind a trusted proxy that strips client-supplied forwarded headers." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Additional allowed origins" Target="UNRAID_BFF_ORIGIN" Default="http://localhost:2442" Mode="" Description="Comma-separated allowed cross-origin URLs if needed." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Encryption key" Target="UNRAID_BFF_ENCRYPTION_KEY" Default="" Mode="" Description="Optional external strong encryption key. If empty, a key is generated in App Data." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+</Container>

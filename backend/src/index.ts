@@ -7,15 +7,18 @@ import { fileURLToPath } from "node:url";
 import type { NextFunction, Request, Response } from "express";
 import { ensureCsrfCookie } from "./middleware/csrf.js";
 import { apiRouter } from "./routes/api.js";
+import { createAuth } from "./middleware/auth.js";
 
 const app = express();
 const port = Number(process.env.UNRAID_BFF_PORT ?? 3001);
-const allowedOrigins = (process.env.UNRAID_BFF_ORIGIN ?? "*")
+const production = process.env.NODE_ENV === "production";
+const auth = createAuth(process.env.ARRAYPILOT_ADMIN_PASSWORD, production);
+const allowedOrigins = (process.env.UNRAID_BFF_ORIGIN ?? "http://localhost:5173,http://127.0.0.1:5173")
   .split(",")
   .map((item) => item.trim())
   .filter(Boolean);
 const normalizedAllowedOrigins = new Set(allowedOrigins.map((origin) => origin.toLowerCase()));
-const allowAnyOrigin = normalizedAllowedOrigins.has("*");
+const allowAnyOrigin = !production && normalizedAllowedOrigins.has("*");
 const trustProxyRaw = (process.env.UNRAID_BFF_TRUST_PROXY ?? "false").trim().toLowerCase();
 if (trustProxyRaw === "true") {
   app.set("trust proxy", 1);
@@ -24,7 +27,9 @@ if (trustProxyRaw === "true") {
 }
 
 function getRequestHost(req: Request): string {
-  const header = req.header("x-forwarded-host") ?? req.header("host") ?? "";
+  const header = req.app.get("trust proxy fn")(req.socket.remoteAddress, 0)
+    ? req.header("x-forwarded-host") ?? req.header("host") ?? ""
+    : req.header("host") ?? "";
   return header.split(",")[0]?.trim().toLowerCase() ?? "";
 }
 
@@ -38,13 +43,19 @@ function isSameOrigin(origin: string, req: Request): boolean {
     if (!requestHost) {
       return false;
     }
-    return parsedOrigin.host.toLowerCase() === requestHost;
+    return parsedOrigin.host.toLowerCase() === requestHost && parsedOrigin.protocol === `${req.protocol}:`;
   } catch {
     return false;
   }
 }
 
 app.disable("x-powered-by");
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  next();
+});
 app.use(
   "/api",
   cors<Request>((req, callback) => {
@@ -70,12 +81,17 @@ app.use(
 app.use(cookieParser());
 app.use(express.json({ limit: "256kb" }));
 app.use(ensureCsrfCookie);
+app.use("/api", (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
 
 app.get("/health", (_req, res) => {
   res.json({ ok: true, service: "unraid-pwa-bff" });
 });
 
-app.use("/api", apiRouter);
+app.use("/api/auth", auth.router);
+app.use("/api", auth.requireAuth, apiRouter);
 app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
   if (req.path.startsWith("/api")) {
     res.status(500).json({
@@ -100,6 +116,7 @@ app.get("*", (req, res, next) => {
   res.sendFile(path.join(frontendDistPath, "index.html"));
 });
 
-app.listen(port, () => {
-  console.log(`Unraid PWA BFF listening on port ${port}`);
+const host = production || auth.enabled ? (process.env.ARRAYPILOT_BIND_HOST ?? "0.0.0.0") : "127.0.0.1";
+app.listen(port, host, () => {
+  console.log(`ArrayPilot BFF listening on ${host}:${port}`);
 });

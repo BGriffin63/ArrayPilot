@@ -13,7 +13,7 @@ export function ConfirmDialog({ open, title, message, onConfirm, onCancel }: Pro
     return null;
   }
   return (
-    <div className="dialog-backdrop" role="dialog" aria-modal="true">
+    <div className="dialog-backdrop" role="dialog" aria-modal="true" aria-label={title}>
       <div className="dialog dialog--closable">
         <button
           className="dialog-close-icon"

@@ -31,7 +31,7 @@ export function useUnraidAppController() {
   const [tab, setTab] = useState<Tab>("overview");
   const [serverUrl, setServerUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
-  const [trustSelfSigned, setTrustSelfSigned] = useState(true);
+  const [trustSelfSigned, setTrustSelfSigned] = useState(false);
   const [serverName, setServerName] = useState("");
   const [setupDone, setSetupDone] = useState(false);
   const [offline, setOffline] = useState(false);

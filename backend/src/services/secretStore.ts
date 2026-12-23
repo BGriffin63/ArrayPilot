@@ -347,7 +347,7 @@ export async function saveServer(
     accentColor: normalizeAccentColor(server.accentColor ?? existing?.accentColor),
     baseUrl: server.baseUrl,
     apiKey: server.apiKey,
-    trustSelfSigned: server.trustSelfSigned ?? existing?.trustSelfSigned ?? true,
+    trustSelfSigned: server.trustSelfSigned ?? existing?.trustSelfSigned ?? false,
     scopes: server.scopes,
     createdAt: server.createdAt,
   };

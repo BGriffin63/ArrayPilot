@@ -1,4 +1,6 @@
 import { ConfirmDialog } from "./components/ConfirmDialog";
+import { useState } from "react";
+import { ActivityDialog } from "./components/app/ActivityDialog";
 import { FrostedCard } from "./components/FrostedCard";
 import { SectionHeader } from "./components/SectionHeader";
 import { SkeletonLine } from "./components/SkeletonLine";
@@ -16,8 +18,9 @@ import { VmDetailsDialog } from "./components/app/VmDetailsDialog";
 import { VmsTab } from "./components/app/VmsTab";
 import { useUnraidAppController } from "./hooks/useUnraidAppController";
 
-export default function App() {
+export default function App({ onLogout }: { onLogout?: () => void }) {
   const app = useUnraidAppController();
+  const [activityOpen, setActivityOpen] = useState(false);
   const selectedDocker = app.selectedDocker;
   const selectedVm = app.selectedVm;
   const showSetupForm = !app.setupDone || app.addServerOpen;
@@ -38,7 +41,10 @@ export default function App() {
             void app.activateServer(id);
           }}
           onOpenSettings={() => app.setSettingsOpen(true)}
+          onLogout={onLogout}
+          onOpenActivity={() => setActivityOpen(true)}
         />
+        {activityOpen && <ActivityDialog onClose={() => setActivityOpen(false)} />}
 
         {showSetupForm && (
           <SetupForm

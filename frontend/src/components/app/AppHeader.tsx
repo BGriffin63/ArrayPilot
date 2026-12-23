@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Settings } from "lucide-react";
+import { Check, ChevronDown, History, LogOut, Settings } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ServerRecord, Tab } from "../../types";
@@ -20,6 +20,8 @@ type AppHeaderProps = {
   activeServerId: string | null;
   onActivateServer: (id: string) => void;
   onOpenSettings: () => void;
+  onLogout?: () => void;
+  onOpenActivity: () => void;
 };
 
 export function AppHeader({
@@ -31,6 +33,8 @@ export function AppHeader({
   activeServerId,
   onActivateServer,
   onOpenSettings,
+  onLogout,
+  onOpenActivity,
 }: AppHeaderProps) {
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const switcherRef = useRef<HTMLDivElement | null>(null);
@@ -168,6 +172,8 @@ export function AppHeader({
           ) : null}
         </div>
         <div className="header-actions">
+          {onLogout && <button className="circle-button" type="button" aria-label="Sign out" onClick={onLogout}><LogOut size={18} /></button>}
+          {setupDone && <button className="circle-button" type="button" aria-label="Activity history" onClick={onOpenActivity}><History size={18} /></button>}
           {setupDone && servers.length > 1 && activeServerId ? (
             <div className="server-switcher-popover" ref={switcherRef}>
               <button

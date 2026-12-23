@@ -1,7 +1,7 @@
 import { Router, type Response } from "express";
 import { requireCsrf } from "../middleware/csrf.js";
 import { writeRateLimit } from "../middleware/writeRateLimit.js";
-import { writeAuditLog } from "../services/auditLog.js";
+import { readRecentAuditLog, writeAuditLog } from "../services/auditLog.js";
 import {
   deleteServer,
   getAppSettings,
@@ -79,16 +79,25 @@ async function runAuditedAction(input: {
   target: string;
   run: () => Promise<void>;
 }): Promise<void> {
+  const startedAt = Date.now();
   try {
     await input.run();
-    await writeAuditLog({ action: input.action, target: input.target, result: "ok" });
   } catch (error) {
-    await writeAuditLog({ action: input.action, target: input.target, result: "failed" });
+    await writeAuditLog({ action: input.action, target: input.target, result: "failed", durationMs: Date.now() - startedAt });
     throw error;
   }
+  await writeAuditLog({ action: input.action, target: input.target, result: "ok", durationMs: Date.now() - startedAt });
 }
 
-apiRouter.post("/servers/test", async (req, res) => {
+apiRouter.get("/activity", async (_req, res) => {
+  try {
+    res.json({ events: await readRecentAuditLog() });
+  } catch {
+    res.status(500).json({ error: "Unable to read activity history." });
+  }
+});
+
+apiRouter.post("/servers/test", requireCsrf, writeRateLimit, async (req, res) => {
   const parsedBody = parseServerConnectionTestBody(req.body);
   if (!parsedBody.ok) {
     respondBadRequest(res, parsedBody.error);
@@ -381,7 +390,8 @@ apiRouter.get("/docker/:id/icon", async (req, res) => {
       return;
     }
     res.setHeader("content-type", icon.contentType);
-    res.setHeader("cache-control", "public, max-age=300");
+    res.setHeader("Content-Security-Policy", "sandbox; default-src 'none'");
+    res.setHeader("cache-control", "no-store");
     res.send(icon.data);
   } catch {
     res.status(404).end();
@@ -459,7 +469,7 @@ apiRouter.post(
 
     try {
       await runAuditedAction({
-        action,
+        action: `docker:${action}`,
         target: containerId,
         run: () => runContainerAction(containerId, action),
       });

@@ -98,10 +98,14 @@ export async function callApi<T>(path: string, init?: ApiRequestInit): Promise<T
     const response = await fetch(url, {
       ...init,
       credentials: "include",
+      cache: "no-store",
       headers,
       signal,
     });
     if (!response.ok) {
+      if (response.status === 401 && !path.startsWith("/api/auth/")) {
+        window.dispatchEvent(new Event("arraypilot:unauthorized"));
+      }
       const body = await response.text();
       let parsedMessage = "";
       if (body) {

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("smoke: setup, open dashboard, request container restart", async ({ page }) => {
+  await page.route("**/api/auth/status", (route) => route.fulfill({ json: { enabled: false, authenticated: true } }));
   await page.route("**/api/servers/status", async (route) => {
     await route.fulfill({
       status: 200,
@@ -46,6 +47,11 @@ test("smoke: setup, open dashboard, request container restart", async ({ page })
         memoryPercent: 46,
         memoryUsed: "28 GB",
         memoryTotal: "62 GB",
+        parity: { status: "Completed", progress: 100, errors: 0, running: false },
+        lastParityCheck: { date: "2026-01-01", duration: "1h", speed: "100 MB/s" },
+        ups: { devices: [] },
+        accessUrls: [],
+        unreadNotifications: { total: 0, info: 0, warning: 0, alert: 0 },
         notifications: [],
       }),
     });
@@ -81,6 +87,11 @@ test("smoke: setup, open dashboard, request container restart", async ({ page })
             image: "jasonbean/guacamole",
             network: "bridge",
             endpoint: "0.0.0.0:1111",
+            iconUrl: "",
+            ports: "1111/tcp",
+            stateLabel: "RUNNING",
+            autoStart: true,
+            createdAt: "2026-01-01",
             status: "running",
           },
         ],
@@ -101,12 +112,15 @@ test("smoke: setup, open dashboard, request container restart", async ({ page })
   await page.goto("/");
 
   // Dashboard visible
-  await expect(page.getByRole("heading", { name: /Unraid/i }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Primary server" })).toBeVisible();
   await page.getByRole("button", { name: /docker/i }).first().click();
   await expect(page.getByText("Docker Overview")).toBeVisible();
 
   // Trigger restart action with confirmation
+  await page.getByRole("button", { name: /Open info for ApacheGuacamole/i }).click();
   await page.getByRole("button", { name: "Restart" }).first().click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByRole("dialog", { name: "Confirm action" })).toBeVisible();
+  const restarted = page.waitForResponse((response) => response.url().endsWith("/api/docker/apache/restart") && response.request().method() === "POST");
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  expect((await restarted).status()).toBe(200);
 });

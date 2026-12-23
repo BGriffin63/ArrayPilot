@@ -1,13 +1,15 @@
 {
-  "name": "unraid-pwa",
+  "name": "arraypilot",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0-alpha.1",
   "scripts": {
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
+    "simulate:unraid": "node simulation/unraid-mock/server.mjs",
     "build": "npm --prefix backend run build && npm --prefix frontend run build",
     "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
     "test": "npm --prefix backend run test",
+    "test:simulator": "node --test simulation/unraid-mock/server.test.mjs",
     "test:e2e": "npm --prefix frontend run test:e2e"
   }
 }

@@ -38,7 +38,7 @@ function shouldAllowSelfSigned(trustSelfSigned: boolean | undefined): boolean {
   if (typeof trustSelfSigned === "boolean") {
     return trustSelfSigned;
   }
-  return (process.env.UNRAID_BFF_ALLOW_SELF_SIGNED ?? "true") === "true";
+  return (process.env.UNRAID_BFF_ALLOW_SELF_SIGNED ?? "false") === "true";
 }
 
 function readHeader(headers: IncomingHttpHeaders, headerName: string): string | null {
@@ -76,9 +76,17 @@ function requestRaw(input: {
       },
       (response) => {
         const chunks: Buffer[] = [];
+        let size = 0;
         response.on("data", (chunk) => {
-          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+          const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+          size += buffer.length;
+          if (size > 8 * 1024 * 1024) {
+            request.destroy(new Error("Unraid response exceeds 8 MiB"));
+            return;
+          }
+          chunks.push(buffer);
         });
+        response.on("error", reject);
         response.on("end", () => {
           resolve({
             statusCode: response.statusCode ?? 0,
@@ -613,6 +621,7 @@ export async function fetchDockerIcon(
 
   for (const candidate of candidates) {
     const absolute = toAbsoluteUrl(server.baseUrl, candidate);
+    if (new URL(absolute).origin !== new URL(server.baseUrl).origin) continue;
     const icon = await requestBinary(server.apiKey, server.trustSelfSigned, absolute);
     if (icon) {
       return icon;

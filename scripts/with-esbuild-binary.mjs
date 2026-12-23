@@ -64,10 +64,8 @@ async function ensureRunnableEsbuildBinary(projectDir) {
   }
 
   const isWindows = process.platform === "win32";
-  const destination = path.join(
-    os.tmpdir(),
-    `unraid-pwa-esbuild-${path.basename(projectDir)}${isWindows ? ".exe" : ""}`,
-  );
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "arraypilot-esbuild-"));
+  const destination = path.join(directory, isWindows ? "esbuild.exe" : "esbuild");
   await fs.copyFile(sourceBinary, destination);
   if (!isWindows) {
     await fs.chmod(destination, 0o755);
@@ -99,12 +97,20 @@ const child = spawn(command[0], command.slice(1), {
   stdio: "inherit",
 });
 
-child.on("error", (error) => {
+async function cleanup() {
+  if (!injectedBinaryPath) return;
+  await fs.unlink(injectedBinaryPath).catch(() => {});
+  await fs.rmdir(path.dirname(injectedBinaryPath)).catch(() => {});
+}
+
+child.on("error", async (error) => {
   console.error(error instanceof Error ? error.message : String(error));
+  await cleanup();
   process.exit(1);
 });
 
-child.on("exit", (code, signal) => {
+child.on("exit", async (code, signal) => {
+  await cleanup();
   if (signal) {
     process.kill(process.pid, signal);
     return;

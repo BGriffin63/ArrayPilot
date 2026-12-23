@@ -6,8 +6,7 @@ const headerName = "x-csrf-token";
 
 export function ensureCsrfCookie(req: Request, res: Response, next: NextFunction): void {
   if (!req.cookies[cookieName]) {
-    const forwardedProto = req.header("x-forwarded-proto");
-    const isSecure = req.secure || forwardedProto === "https";
+    const isSecure = req.secure;
     res.cookie(cookieName, crypto.randomUUID(), {
       httpOnly: false,
       sameSite: "lax",

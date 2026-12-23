@@ -1,6 +1,8 @@
-# Unraid PWA
+# ArrayPilot
 
-Self-hostable, mobile-first web app to monitor and control Unraid via the GraphQL API.
+Self-hosted, mobile-first Unraid management and automation platform in active development. ArrayPilot builds on [Unraid-PWA by laurensguijt and contributors](https://github.com/laurensguijt/Unraid-PWA), under its original MIT license.
+
+**Development preview (0.2.0-alpha.1).** The dashboard, multi-server setup, array/share, Docker and VM views, supported lifecycle actions, administrator sign-in, and recent activity history are available. Durable runbooks, scheduled automation, multi-user roles, and reboot recovery are planned.
 
 <p align="center">
   <img src="frontend/public/icon.svg" alt="Unraid PWA icon" width="128" />
@@ -20,22 +22,24 @@ Self-hostable, mobile-first web app to monitor and control Unraid via the GraphQ
   <img src="screenshots/vm-mobile.png" alt="VM screenshot" width="220" />
 </p>
 
-## Install On Unraid (Terminal)
+## Install the development preview
 
-> This app is **not yet in Community Applications**. Install it manually with Docker Compose.
+The planned Community Applications template is in `templates/arraypilot.xml`. Once the GitHub container image is publicly available, use that template or the Compose instructions below. The `edge` tag tracks successful builds of the main branch; it is a development channel.
+
+ArrayPilot requires an administrator password of at least 16 characters. Choose a unique strong password before starting the container. Use a trusted network, preferably HTTPS through a reverse proxy.
 
 ### Using Pre-built Image (Recommended)
 
-Pre-built Docker images are automatically published to GitHub Container Registry.
+The release workflow publishes `ghcr.io/bgriffin63/arraypilot:edge` to GitHub Container Registry after validation succeeds.
 
 Run these commands on your Unraid server terminal:
 
 ```bash
 cd /mnt/user/appdata
-git clone https://github.com/laurensguijt/Unraid-PWA.git
-cd Unraid-PWA
+git clone https://github.com/BGriffin63/ArrayPilot.git
+cd ArrayPilot
 
-# Optional: customize environment values
+# Set ARRAYPILOT_ADMIN_PASSWORD in .env
 cp .env.example .env
 nano .env
 
@@ -52,10 +56,10 @@ If you prefer to build the image locally:
 
 ```bash
 cd /mnt/user/appdata
-git clone https://github.com/laurensguijt/Unraid-PWA.git
-cd Unraid-PWA
+git clone https://github.com/BGriffin63/ArrayPilot.git
+cd ArrayPilot
 
-# Optional: customize environment values
+# Set ARRAYPILOT_ADMIN_PASSWORD in .env
 cp .env.example .env
 nano .env
 
@@ -79,15 +83,16 @@ First run in the UI:
 ## Update On Unraid
 
 ```bash
-cd /mnt/user/appdata/Unraid-PWA
+cd /mnt/user/appdata/ArrayPilot
 git pull
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
 
 ## Stop / Start
 
 ```bash
-cd /mnt/user/appdata/Unraid-PWA
+cd /mnt/user/appdata/ArrayPilot
 docker compose down
 docker compose up -d
 ```
@@ -111,8 +116,9 @@ Available variables (see `.env.example`):
 - `UNRAID_BFF_PORT` (default `3001`, mapped to host port `2442` in `docker-compose.yml`)
 - `UNRAID_BFF_ORIGIN` (CORS allowlist for cross-origin `/api` requests; same-origin usage on `http://<UNRAID-IP>:2442` does not need this)
 - `UNRAID_BFF_ENCRYPTION_KEY` (optional override; if empty, app auto-generates and persists `backend/data/encryption.key`)
-- `UNRAID_BFF_ALLOW_SELF_SIGNED` (`true`/`false`)
+- `UNRAID_BFF_ALLOW_SELF_SIGNED` (`true`/`false`, default `false`)
 - `UNRAID_BFF_TRUST_PROXY` (`false`, `true`, or proxy mode)
+- `ARRAYPILOT_ADMIN_PASSWORD` (required for production, at least 16 characters; optional for loopback development)
 
 ## Local Development
 
@@ -123,15 +129,35 @@ npm run dev:backend
 npm run dev:frontend
 ```
 
+On Windows PowerShell, use `npm.cmd` in place of `npm` if the execution policy blocks `npm.ps1`.
+
 Frontend dev URL:
 
 - `http://localhost:5173`
+
+### Safe Unraid simulation
+
+Run the loopback-only simulated Unraid GraphQL service without a real server:
+
+```bash
+npm run simulate:unraid
+```
+
+Use `http://127.0.0.1:3443` and the fake API key `simulated-api-key`. See [Simulated Unraid Development Environment](docs/simulated-unraid.md) for scenarios and safety controls.
+
+## Project evolution documents
+
+- [Phase 1 Repository and Security Audit](docs/phase-1-audit.md)
+- [Target Architecture](docs/architecture.md)
+- [Development Roadmap](docs/roadmap.md)
+- [Existing Design System](docs/design-system.md)
 
 ## Quality Checks
 
 ```bash
 npm run lint
 npm run test
+npm run test:simulator
 npm run test:e2e
 ```
 

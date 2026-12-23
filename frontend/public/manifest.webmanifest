@@ -1,6 +1,6 @@
 {
-  "name": "Unraid Control PWA",
-  "short_name": "Unraid PWA",
+  "name": "ArrayPilot",
+  "short_name": "ArrayPilot",
   "start_url": "/",
   "display": "standalone",
   "display_override": ["fullscreen", "standalone"],

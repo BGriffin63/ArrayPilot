@@ -14,22 +14,12 @@ export default defineConfig({
         clientsClaim: true,
         skipWaiting: true,
         navigateFallback: "/index.html",
+        navigateFallbackDenylist: [/^\/api\//, /^\/health$/],
         runtimeCaching: [
           {
             urlPattern: ({ request, sameOrigin, url }) =>
               sameOrigin && request.method === "GET" && url.pathname.startsWith("/api/"),
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "unraid-pwa-data",
-              networkTimeoutSeconds: 8,
-              cacheableResponse: {
-                statuses: [200],
-              },
-              expiration: {
-                maxEntries: 80,
-                maxAgeSeconds: 2 * 60,
-              },
-            },
+            handler: "NetworkOnly",
           },
           {
             urlPattern: ({ request, sameOrigin }) =>
@@ -53,7 +43,7 @@ export default defineConfig({
           },
           {
             urlPattern: ({ request, sameOrigin }) =>
-              sameOrigin && request.destination === "image",
+              sameOrigin && request.destination === "image" && !request.url.includes("/api/"),
             handler: "StaleWhileRevalidate",
             options: {
               cacheName: "unraid-pwa-images",

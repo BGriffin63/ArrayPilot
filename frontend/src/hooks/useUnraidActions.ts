@@ -46,6 +46,7 @@ export function useUnraidActions(input: UseUnraidActionsInput) {
   async function runSetupConnectionTest(): Promise<{ scopes: string[]; missingScopes: string[] } | null> {
     const test = await callApi<ConnectionTestResponse>("/api/servers/test", {
       method: "POST",
+      headers: { "x-csrf-token": getCsrfFromCookie() ?? "" },
       body: JSON.stringify({
         baseUrl: input.serverUrl,
         apiKey: input.apiKey,
@@ -322,7 +323,7 @@ export function useUnraidActions(input: UseUnraidActionsInput) {
     input.setMessageVariant(undefined);
     input.setScopeInfo([]);
     input.setMissingScopes([]);
-    input.setTrustSelfSigned(true);
+    input.setTrustSelfSigned(false);
     input.setAddServerOpen(true);
     input.setSettingsOpen(false);
   }
