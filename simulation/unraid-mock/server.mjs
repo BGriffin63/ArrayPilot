@@ -239,7 +239,7 @@ function mutationResponse(query, variables, state, scenario) {
     return { data: { vm: { [action]: true }, vmAction: { __typename: "VmActionResult" } } };
   }
 
-  if (/ArraySetState|ArrayAction/.test(query)) {
+  if (/ArraySetState|ArrayAction|MaintenanceArrayState/.test(query)) {
     const desired = String(variables.desiredState ?? variables.action ?? "").toUpperCase();
     state.arrayState = desired === "STOP" ? "STOPPED" : "STARTED";
     return { data: { array: { setState: { id: "array:main" } }, arrayAction: { __typename: "ArrayActionResult" } } };
@@ -298,15 +298,20 @@ function queryResponse(query, variables, state, scenario) {
           ],
         },
       };
+    case "MaintenanceAccess":
+      return { data: { info: { os: { hostname: "arraypilot-sim" } }, me: { roles: ["ADMIN"], permissions: [] } } };
+    case "MaintenanceArray":
     case "Array":
     case "ArrayFallback":
       return { data: arrayPayload(state) };
+    case "MaintenanceDocker":
     case "Docker":
       return { data: { docker: { containers: state.containers } } };
     case "DockerIconMeta": {
       const target = state.containers.find((item) => item.id === variables.id) ?? state.containers[0];
       return { data: { docker: { container: target } } };
     }
+    case "MaintenanceVms":
     case "Vms":
       return { data: { vms: { domains: state.vms } } };
     case "Shares":

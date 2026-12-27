@@ -2,7 +2,7 @@
 
 Self-hosted, mobile-first Unraid management and automation platform in active development. ArrayPilot builds on [Unraid-PWA by laurensguijt and contributors](https://github.com/laurensguijt/Unraid-PWA), under its original MIT license.
 
-**Development preview (0.2.0-alpha.1).** The dashboard, multi-server setup, array/share, Docker and VM views, supported lifecycle actions, administrator sign-in, and recent activity history are available. Durable runbooks, scheduled automation, multi-user roles, and reboot recovery are planned.
+**Version 0.3.0** adds a Management panel with startup and storage diagnostics and an opt-in full reboot workflow for an independent controller. [Maintenance setup, Q&A and QA checklist](docs/maintenance.md).
 
 <p align="center">
   <img src="frontend/public/icon.svg" alt="Unraid PWA icon" width="128" />
@@ -24,7 +24,7 @@ Self-hosted, mobile-first Unraid management and automation platform in active de
 
 ## Install the development preview
 
-The planned Community Applications template is in `templates/arraypilot.xml`. Once the GitHub container image is publicly available, use that template or the Compose instructions below. The `edge` tag tracks successful builds of the main branch; it is a development channel.
+Install [ArrayPilot from Unraid Community Applications](https://ca.unraid.net/apps/arraypilot-12gjui608a5pzm), or use the Compose instructions below for a separate controller. The store template follows the `edge` tag, which tracks validated builds from `main`.
 
 ArrayPilot requires an administrator password of at least 16 characters. Choose a unique strong password before starting the container. Use a trusted network, preferably HTTPS through a reverse proxy.
 
@@ -158,6 +158,7 @@ Use `http://127.0.0.1:3443` and the fake API key `simulated-api-key`. See [Simul
 npm run lint
 npm run test
 npm run test:simulator
+npm run test:maintenance
 npm run test:e2e
 ```
 

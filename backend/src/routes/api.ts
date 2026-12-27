@@ -3,6 +3,11 @@ import { requireCsrf } from "../middleware/csrf.js";
 import { writeRateLimit } from "../middleware/writeRateLimit.js";
 import { readRecentAuditLog, writeAuditLog } from "../services/auditLog.js";
 import {
+  MaintenanceConflict, maintenanceStatus, previewReboot, startReboot, startupDiagnostics,
+  storageDiagnostics, withManagementWrite,
+} from "../services/maintenance.js";
+import type { StoredServer } from "../services/secretStore.js";
+import {
   deleteServer,
   getAppSettings,
   listServers,
@@ -81,8 +86,9 @@ async function runAuditedAction(input: {
 }): Promise<void> {
   const startedAt = Date.now();
   try {
-    await input.run();
+    await withManagementWrite(input.run);
   } catch (error) {
+    if (error instanceof MaintenanceConflict) throw error;
     await writeAuditLog({ action: input.action, target: input.target, result: "failed", durationMs: Date.now() - startedAt });
     throw error;
   }
@@ -96,6 +102,32 @@ apiRouter.get("/activity", async (_req, res) => {
     res.status(500).json({ error: "Unable to read activity history." });
   }
 });
+
+async function withMaintenanceServer(res: Response, rawId: string, action: (server: StoredServer) => Promise<unknown>, success = 200) {
+  const parsed = parseServerId(rawId);
+  if (!parsed.ok) { respondBadRequest(res, parsed.error); return; }
+  try {
+    const server = await loadServerById(parsed.value);
+    if (!server) { res.status(404).json({ error: "Server not found." }); return; }
+    res.status(success).json(await action(server));
+  } catch (error) {
+    if (error instanceof MaintenanceConflict) { res.status(409).json({ error: error.message }); return; }
+    res.status(422).json({ error: "Maintenance request could not complete.", detail: toErrorDetail(error) });
+  }
+}
+
+apiRouter.get("/servers/:id/maintenance", (req, res) => withMaintenanceServer(res, req.params.id, maintenanceStatus));
+apiRouter.get("/servers/:id/maintenance/startup", (req, res) => withMaintenanceServer(res, req.params.id, startupDiagnostics));
+apiRouter.get("/servers/:id/maintenance/storage", (req, res) => withMaintenanceServer(res, req.params.id, storageDiagnostics));
+apiRouter.post("/servers/:id/maintenance/preflight", requireCsrf, writeRateLimit, (req, res) =>
+  withMaintenanceServer(res, req.params.id, previewReboot));
+apiRouter.post("/servers/:id/maintenance/reboot", requireCsrf, writeRateLimit, (req, res) =>
+  withMaintenanceServer(res, req.params.id, (server) => {
+    if (req.body?.confirmation !== server.name || typeof req.body?.id !== "string" || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(req.body.id)) {
+      throw new Error("Type the server name exactly to confirm full reboot.");
+    }
+    return startReboot(server, req.body.id);
+  }, 202));
 
 apiRouter.post("/servers/test", requireCsrf, writeRateLimit, async (req, res) => {
   const parsedBody = parseServerConnectionTestBody(req.body);
@@ -208,12 +240,12 @@ apiRouter.put("/servers/:id", requireCsrf, writeRateLimit, async (req, res) => {
         server.name;
     }
 
-    const ok = await updateServer(serverId, {
+    const ok = await withManagementWrite(() => updateServer(serverId, {
       name: nextName,
       trustSelfSigned,
       accentColor,
       apiKey,
-    });
+    }));
     if (!ok) {
       res.status(404).json({ error: "Server not found" });
       return;
@@ -221,6 +253,7 @@ apiRouter.put("/servers/:id", requireCsrf, writeRateLimit, async (req, res) => {
 
     res.json({ ok: true });
   } catch (error) {
+    if (error instanceof MaintenanceConflict) { res.status(409).json({ error: error.message }); return; }
     res.status(500).json({ error: "Unable to update server", detail: toErrorDetail(error) });
   }
 });
@@ -288,13 +321,14 @@ apiRouter.delete("/servers/:id", requireCsrf, writeRateLimit, async (req, res) =
     }
     const serverId = parsedServerId.value;
 
-    const ok = await deleteServer(serverId);
+    const ok = await withManagementWrite(() => deleteServer(serverId));
     if (!ok) {
       res.status(404).json({ error: "Server not found" });
       return;
     }
     res.json({ ok: true });
   } catch (error) {
+    if (error instanceof MaintenanceConflict) { res.status(409).json({ error: error.message }); return; }
     res.status(500).json({ error: "Unable to remove server", detail: toErrorDetail(error) });
   }
 });

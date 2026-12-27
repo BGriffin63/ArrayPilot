@@ -108,11 +108,29 @@ test("smoke: setup, open dashboard, request container restart", async ({ page })
       body: JSON.stringify({ vms: [] }),
     });
   });
+  await page.route("**/api/servers/srv-1/maintenance", (route) => route.fulfill({
+    json: { disabledReason: "Full reboot requires a separate ArrayPilot controller.", busy: false, run: null },
+  }));
+  await page.route("**/api/servers/srv-1/maintenance/startup", (route) => route.fulfill({ json: {
+    checks: [{ kind: "Docker", name: "ApacheGuacamole", status: "ready" }], vmStates: [], limitations: [],
+  } }));
+  await page.route("**/api/servers/srv-1/maintenance/storage", (route) => route.fulfill({ json: {
+    state: "STARTED", capacity: { used: "1 TB", total: "4 TB" }, alerts: [],
+  } }));
 
   await page.goto("/");
 
   // Dashboard visible
   await expect(page.getByRole("heading", { name: "Primary server" })).toBeVisible();
+  await page.getByRole("button", { name: "Management", exact: true }).click();
+  const management = page.getByRole("dialog", { name: "Management" });
+  await expect(management.getByText("Full reboot requires a separate ArrayPilot controller.")).toBeVisible();
+  await expect(management.getByRole("button", { name: "Run reboot preflight" })).toHaveCount(0);
+  await management.getByRole("button", { name: "Check startup" }).click();
+  await expect(management.getByText("Docker · ApacheGuacamole")).toBeVisible();
+  await management.getByRole("button", { name: "Check storage" }).click();
+  await expect(management.getByText("STARTED · 1 TB used of 4 TB")).toBeVisible();
+  await management.getByRole("button", { name: "Close management" }).click();
   await page.getByRole("button", { name: /docker/i }).first().click();
   await expect(page.getByText("Docker Overview")).toBeVisible();
 

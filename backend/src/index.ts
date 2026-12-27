@@ -2,6 +2,7 @@ import "dotenv/config";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { NextFunction, Request, Response } from "express";
@@ -10,6 +11,7 @@ import { apiRouter } from "./routes/api.js";
 import { createAuth } from "./middleware/auth.js";
 
 const app = express();
+const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
 const port = Number(process.env.UNRAID_BFF_PORT ?? 3001);
 const production = process.env.NODE_ENV === "production";
 const auth = createAuth(process.env.ARRAYPILOT_ADMIN_PASSWORD, production);
@@ -87,7 +89,7 @@ app.use("/api", (_req, res, next) => {
 });
 
 app.get("/health", (_req, res) => {
-  res.json({ ok: true, service: "unraid-pwa-bff" });
+  res.json({ ok: true, service: "unraid-pwa-bff", version });
 });
 
 app.use("/api/auth", auth.router);
@@ -117,6 +119,7 @@ app.get("*", (req, res, next) => {
 });
 
 const host = production || auth.enabled ? (process.env.ARRAYPILOT_BIND_HOST ?? "0.0.0.0") : "127.0.0.1";
-app.listen(port, host, () => {
-  console.log(`ArrayPilot BFF listening on ${host}:${port}`);
+const listener = app.listen(port, host, () => {
+  const address = listener.address();
+  console.log(`ArrayPilot BFF listening on ${host}:${typeof address === "object" && address ? address.port : port}`);
 });

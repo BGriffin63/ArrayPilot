@@ -1,6 +1,6 @@
 {
   "name": "unraid-pwa-backend",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,13 +14,15 @@
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
-    "express": "^4.21.2"
+    "express": "^4.22.3",
+    "ssh2": "^2.0.0"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.9",
     "@types/cors": "^2.8.19",
     "@types/express": "^4.17.23",
     "@types/node": "^22.15.30",
+    "@types/ssh2": "^1.15.6",
     "tsx": "^4.20.3",
     "typescript": "^5.8.3"
   }

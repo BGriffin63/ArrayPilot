@@ -1,6 +1,7 @@
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { useState } from "react";
 import { ActivityDialog } from "./components/app/ActivityDialog";
+import { ManagementPanel } from "./components/app/ManagementPanel";
 import { FrostedCard } from "./components/FrostedCard";
 import { SectionHeader } from "./components/SectionHeader";
 import { SkeletonLine } from "./components/SkeletonLine";
@@ -17,10 +18,12 @@ import { SharesTab } from "./components/app/SharesTab";
 import { VmDetailsDialog } from "./components/app/VmDetailsDialog";
 import { VmsTab } from "./components/app/VmsTab";
 import { useUnraidAppController } from "./hooks/useUnraidAppController";
+import type { ServerRecord } from "./types";
 
 export default function App({ onLogout }: { onLogout?: () => void }) {
   const app = useUnraidAppController();
   const [activityOpen, setActivityOpen] = useState(false);
+  const [managementServer, setManagementServer] = useState<ServerRecord | null>(null);
   const selectedDocker = app.selectedDocker;
   const selectedVm = app.selectedVm;
   const showSetupForm = !app.setupDone || app.addServerOpen;
@@ -45,6 +48,7 @@ export default function App({ onLogout }: { onLogout?: () => void }) {
           onOpenActivity={() => setActivityOpen(true)}
         />
         {activityOpen && <ActivityDialog onClose={() => setActivityOpen(false)} />}
+        {managementServer && <ManagementPanel server={managementServer} onClose={() => setManagementServer(null)} />}
 
         {showSetupForm && (
           <SetupForm
@@ -70,6 +74,15 @@ export default function App({ onLogout }: { onLogout?: () => void }) {
               void app.handleSetup();
             }}
           />
+        )}
+
+        {app.setupDone && app.tab === "overview" && app.activeServer && (
+          <FrostedCard>
+            <div className="row management-link">
+              <SectionHeader title="Server maintenance" />
+              <button className="secondary" type="button" onClick={() => setManagementServer(app.activeServer ?? null)}>Management</button>
+            </div>
+          </FrostedCard>
         )}
 
         {app.setupDone && app.tab === "overview" && app.isLoading && (

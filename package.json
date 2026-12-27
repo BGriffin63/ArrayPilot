@@ -1,7 +1,7 @@
 {
   "name": "arraypilot",
   "private": true,
-  "version": "0.2.0-alpha.1",
+  "version": "0.3.0",
   "scripts": {
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
@@ -10,6 +10,7 @@
     "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
     "test": "npm --prefix backend run test",
     "test:simulator": "node --test simulation/unraid-mock/server.test.mjs",
+    "test:maintenance": "npm run test && node --test simulation/unraid-mock/maintenance.test.mjs",
     "test:e2e": "npm --prefix frontend run test:e2e"
   }
 }

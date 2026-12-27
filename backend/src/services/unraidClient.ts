@@ -1,6 +1,6 @@
 import http, { type IncomingHttpHeaders } from "node:http";
 import https from "node:https";
-import { loadServer } from "./secretStore.js";
+import { loadServer, type StoredServer } from "./secretStore.js";
 import type {
   ArrayResponse,
   DockerResponse,
@@ -191,6 +191,10 @@ async function gqlRequest<T>(query: string, variables: Record<string, unknown> =
   if (!server) {
     throw new Error("Server not configured yet.");
   }
+  return queryUnraidServer<T>(server, query, variables);
+}
+
+export async function queryUnraidServer<T>(server: StoredServer, query: string, variables: Record<string, unknown> = {}): Promise<T> {
   const { data } = await requestGraphql<T>(
     server.baseUrl,
     server.apiKey,
@@ -356,14 +360,15 @@ export async function fetchOverview(): Promise<OverviewResponse> {
   });
 }
 
-export async function fetchArray(): Promise<ArrayResponse> {
+export async function fetchArray(server?: StoredServer): Promise<ArrayResponse> {
+  const request = (query: string) => server ? queryUnraidServer<unknown>(server, query) : gqlRequest<unknown>(query);
   let data: unknown;
   try {
-    data = await gqlRequest<unknown>(
+    data = await request(
       "query Array { array { state capacity { kilobytes { used free total } } parityCheckStatus { status progress errors running } parities { id name device type fsType temp size fsUsed fsFree numErrors } disks { id name device type fsType temp size fsUsed fsFree numErrors } caches { id name device type fsType temp size fsUsed fsFree numErrors } } }",
     );
   } catch {
-    data = await gqlRequest<unknown>(
+    data = await request(
       "query ArrayFallback { array { state capacity { kilobytes { used free total } } parityCheckStatus { status progress errors running } disks { id name fsType temp size fsUsed fsFree numErrors } caches { id name fsType temp size fsUsed fsFree numErrors } } }",
     );
   }
